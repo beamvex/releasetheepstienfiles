@@ -5,8 +5,25 @@ import reactLogo from './assets/react.svg'
 import viteLogo from '/vite.svg'
 
 function App() {
-  const [count, setCount] = useState(8000000000)
+  // Calculate seconds since June 14, 1946
+  const calculateSecondsSince1946 = () => {
+    const jun141946 = new Date('1946-06-14T00:00:00Z').getTime();
+    const now = new Date().getTime();
+    return Math.floor((now - jun141946) / 1000);
+  };
+  
+  const [count, setCount] = useState(calculateSecondsSince1946())
   const [icons, setIcons] = useState([])
+  
+  // Update the counter every second
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCount(calculateSecondsSince1946());
+    }, 1000);
+    
+    // Clean up the interval on component unmount
+    return () => clearInterval(timer);
+  }, []);
   
   // Generate background icons from donor list icons
   useEffect(() => {

@@ -1,0 +1,1 @@
+{"errorType":"TypeError","errorMessage":"Cannot read properties of undefined (reading 'bucket')","trace":["TypeError: Cannot read properties of undefined (reading 'bucket')","    at exports.handler (/var/task/index.js:24:33)","    at Runtime.handleOnceNonStreaming (file:///var/runtime/index.mjs:1206:29)"]}

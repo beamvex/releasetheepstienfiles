@@ -73,6 +73,9 @@ resource "aws_route53_record" "mail_from_spf" {
 # Get current AWS region
 data "aws_region" "current" {}
 
+# Get the current AWS account ID
+data "aws_caller_identity" "current" {}
+
 # S3 bucket for storing emails
 resource "aws_s3_bucket" "email_bucket" {
   bucket = "email-${aws_ses_domain_identity.domain.domain}-${random_pet.email_bucket_name.id}"
@@ -97,6 +100,28 @@ resource "aws_s3_bucket_acl" "email_bucket" {
   depends_on = [aws_s3_bucket_ownership_controls.email_bucket]
   bucket     = aws_s3_bucket.email_bucket.id
   acl        = "private"
+}
+
+# S3 bucket policy to allow SES to write to the bucket
+resource "aws_s3_bucket_policy" "email_bucket" {
+  bucket = aws_s3_bucket.email_bucket.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "AllowSESPuts"
+        Effect    = "Allow"
+        Principal = { Service = "ses.amazonaws.com" }
+        Action    = "s3:PutObject"
+        Resource  = "${aws_s3_bucket.email_bucket.arn}/*"
+        Condition = {
+          StringEquals = {
+            "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+          }
+        }
+      }
+    ]
+  })
 }
 
 # IAM role for Lambda function
@@ -216,7 +241,6 @@ resource "aws_lambda_permission" "allow_ses" {
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.email_forwarder.function_name
   principal     = "ses.amazonaws.com"
-  source_arn    = aws_ses_receipt_rule.store_and_forward.arn
 }
 
 # Output the email bucket name
